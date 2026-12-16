@@ -30,7 +30,14 @@ class HttpErrorTest extends TestCase
         $exception = HttpError::notFound();
 
         if (class_exists(self::SYMFONY_NOT_FOUND)) {
-            $this->assertInstanceOf(self::SYMFONY_NOT_FOUND, $exception);
+            // By name: the class does not exist in a Craft 5 vendor, where
+            // the analysis runs.
+            $this->assertSame(self::SYMFONY_NOT_FOUND, $exception::class);
+
+            if (!method_exists($exception, 'getStatusCode')) {
+                $this->fail('Symfony HTTP exceptions carry a status code.');
+            }
+
             $this->assertSame(404, $exception->getStatusCode());
 
             return;
