@@ -307,12 +307,25 @@ class MetaService extends Component
             return;
         }
 
+        $header = sprintf('<%s>; rel="canonical"', $canonical);
+
+        // Craft 6 renders site templates through Laravel and never sends the
+        // Yii response's headers for them. Its SetHeaders middleware applies
+        // the ResponseHeaders queue to every web response instead, Yii-routed
+        // ones included, so the header goes there and only there. Not
+        // replacing keeps any other Link header, like Craft 5's add().
+        if (class_exists(\CraftCms\Cms\Support\Facades\ResponseHeaders::class)) {
+            \CraftCms\Cms\Support\Facades\ResponseHeaders::add('Link', $header, false);
+
+            return;
+        }
+
         $response = Craft::$app->getResponse();
         if (!$response instanceof WebResponse) {
             return;
         }
 
-        $response->getHeaders()->add('Link', sprintf('<%s>; rel="canonical"', $canonical));
+        $response->getHeaders()->add('Link', $header);
     }
 
     /**
