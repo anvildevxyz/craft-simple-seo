@@ -199,7 +199,8 @@ class EtherMigrationService extends Component
                 $field->name = (string)$fieldRow['name'];
                 $field->context = (string)($fieldRow['context'] ?? 'global');
                 if ($hasColumnSuffix && property_exists($field, 'columnSuffix')) {
-                    $field->columnSuffix = $fieldRow['columnSuffix'] !== null ? (string)$fieldRow['columnSuffix'] : null;
+                    $columnSuffix = $fieldRow['columnSuffix'] ?? null;
+                    $field->columnSuffix = $columnSuffix !== null ? (string)$columnSuffix : null;
                 }
                 $field->instructions = $fieldRow['instructions'] !== null ? (string)$fieldRow['instructions'] : null;
                 $field->searchable = (bool)$fieldRow['searchable'];

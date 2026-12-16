@@ -43,6 +43,9 @@ if (class_exists(\CraftCms\Yii2Adapter\ClassAliases::class)) {
 if (class_exists(\CraftCms\Cms\Translation\I18N::class)) {
     $container = new \Illuminate\Container\Container();
     $container->instance(\CraftCms\Cms\Translation\I18N::class, new class {
+        /**
+         * @param array<array-key, string|int|float|bool|\Stringable|null> $parameters
+         */
         public function translate(\Stringable|string|null $message, array $parameters = [], ?string $category = null, ?string $locale = null): string
         {
             $message = (string) $message;

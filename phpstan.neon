@@ -21,3 +21,13 @@ parameters:
         # reflectively and the package is not installed for analysis.
         # McpTool itself comes in with Craft 5.12's mcp/sdk dependency.
         - '#stimmt\\craft\\Mcp\\#'
+        # Craft 6 compatibility code. Every use is guarded by class_exists()
+        # (or runs only inside such a branch), and this analysis runs against
+        # the plugin's own Craft 5 vendor, where these symbols do not exist.
+        - '#CraftCms\\Cms\\#'
+        -
+            message: '#^Function app not found\.$#'
+            path: src/Plugin.php
+        -
+            message: '#Illuminate\\Container\\Container#'
+            path: tests/unit/_bootstrap.php
