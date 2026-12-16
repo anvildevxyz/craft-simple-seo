@@ -3,6 +3,7 @@
 namespace anvildev\simpleseo\tests\unit\helpers;
 
 use anvildev\simpleseo\helpers\SiteUrl;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -21,8 +22,9 @@ class SiteUrlTest extends TestCase
     // =========================================================================
 
     /**
-     * @dataProvider absolutizeProvider
+     * Resolves each provider case through SiteUrl::absolutize().
      */
+    #[DataProvider('absolutizeProvider')]
     public function testAbsolutize(?string $url, string $baseUrl, ?string $expected): void
     {
         $this->assertSame($expected, SiteUrl::absolutize($url, $baseUrl));
