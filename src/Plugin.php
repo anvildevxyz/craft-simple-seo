@@ -17,6 +17,7 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\Model;
 use craft\base\Plugin as BasePlugin;
+use craft\elements\Asset;
 use craft\elements\Entry;
 use craft\events\DefineGqlTypeFieldsEvent;
 use craft\events\ElementEvent;
@@ -35,9 +36,11 @@ use craft\services\UserPermissions;
 use craft\web\Request as WebRequest;
 use craft\web\twig\variables\CraftVariable;
 use craft\web\UrlManager;
+use CraftCms\Cms\Asset\Policies\AssetPolicy;
 use CraftCms\Cms\Mcp\CapabilityRegistry;
 use CraftCms\Cms\Mcp\Events\CollectingAdminInstructions as NativeCollectingAdminInstructions;
 use Illuminate\Support\Facades\Event as LaravelEvent;
+use Illuminate\Support\Facades\Gate;
 use yii\base\Event;
 
 /**
@@ -120,6 +123,7 @@ class Plugin extends BasePlugin
         $this->_registerGqlTypeFields();
         $this->_registerPermissions();
         $this->_registerMcpTools();
+        $this->_registerLegacyAssetPolicy();
     }
 
     /**
@@ -249,6 +253,31 @@ class Plugin extends BasePlugin
 
     // Private Methods
     // =========================================================================
+
+    /**
+     * Maps the legacy `craft\elements\Asset` class to Craft 6's AssetPolicy.
+     *
+     * On Craft 6, `craft\elements\Asset::find()` returns the yii2-adapter's
+     * legacy subclass of `CraftCms\Cms\Asset\Elements\Asset`. The adapter
+     * registers no policy for that subclass, so Laravel's Gate falls back to
+     * the first registered parent policy, the generic ElementPolicy. That
+     * policy has no `replaceFile` ability, and the asset chip's action menu
+     * asks for it: the entry editor and the General settings screen both
+     * fail with a 500 as soon as a social image is selected. The guards keep
+     * Craft 5 unchanged and step aside once the adapter maps the class itself.
+     */
+    private function _registerLegacyAssetPolicy(): void
+    {
+        if (!class_exists(AssetPolicy::class)) {
+            return;
+        }
+
+        if (isset(Gate::policies()[Asset::class])) {
+            return;
+        }
+
+        Gate::policy(Asset::class, AssetPolicy::class);
+    }
 
     /**
      * Exposes the plugin's MCP tools to Craft 5.12's built-in server and, when
