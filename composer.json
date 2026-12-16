@@ -1,7 +1,7 @@
 {
   "name": "anvildev/craft-simple-seo",
   "description": "Simple SEO fields for Craft CMS — meta title & description, social image, canonical, robots, and an XML sitemap",
-  "version": "1.0.5",
+  "version": "2.0.0-beta.1",
   "type": "craft-plugin",
   "license": "proprietary",
   "keywords": ["craft", "cms", "craftcms", "seo", "sitemap", "meta"],
@@ -18,8 +18,9 @@
     "docs": "https://github.com/anvildevxyz/craft-simple-seo/tree/main/docs"
   },
   "require": {
-    "php": "^8.2",
-    "craftcms/cms": "^5.0 || ^6.0"
+    "php": "^8.5",
+    "craftcms/cms": "^6.0.0-beta.1",
+    "craftcms/yii2-adapter": "^6.0.0-beta.1"
   },
   "suggest": {
     "stimmt/craft-mcp": "On Craft older than 5.12, exposes Simple SEO's diagnostics and meta tools to MCP clients. Craft 5.12 and newer provide this through the built-in MCP server."
@@ -58,7 +59,7 @@
       "craftcms/plugin-installer": true
     },
     "platform": {
-      "php": "8.2"
+      "php": "8.5"
     }
   },
   "scripts": {

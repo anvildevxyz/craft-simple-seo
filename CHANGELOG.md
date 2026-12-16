@@ -1,5 +1,27 @@
 # Release Notes for Simple SEO
 
+## 2.0.0-beta.1 - 2026-12-16
+
+The first release for Craft CMS 6. It requires Craft 6 and does not install on Craft 5: stay on 1.0.x for Craft 5. Craft 6 is itself in beta, so this release is a beta too. No schema change: the plugin's tables and stored values are the same as in 1.0.5.
+
+### Changed
+
+- Requires Craft CMS 6.0.0-beta.1 or later, `craftcms/yii2-adapter`, and PHP 8.5
+- The settings site switcher uses Craft 6's own site menu on General, Sitemap and Robots
+
+### Fixed
+
+- MCP tools register and check permissions on Craft 6
+- `craft simple-seo/migrate/ether` no longer fails on Craft 6, where the `fields` table has no `columnSuffix` column
+- Settings screens and the SEO field no longer return a 500 error when a social image is set (Craft 6 gave legacy assets the wrong access policy)
+- An excluded or unknown sitemap section returns 404 instead of a 500 error
+- The SEO field validates again: an invalid canonical override blocks the save, as on Craft 5
+- The `Link: rel="canonical"` response header is sent again
+
+### Note
+
+Craft 6 projects start with a static `public/robots.txt` from the Laravel skeleton. The web server serves it before Simple SEO, so delete it to use the Robots settings. The Robots screen warns while the file exists.
+
 ## 1.0.5 - 2026-11-08
 
 ### Added
