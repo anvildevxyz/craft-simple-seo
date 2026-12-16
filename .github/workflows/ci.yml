@@ -7,18 +7,17 @@ on:
 
 jobs:
   quality:
-    name: Quality gate (PHP ${{ matrix.php }})
+    name: Quality gate (Craft 6, PHP 8.5)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        php: ['8.2', '8.3', '8.4']
+    env:
+      # Craft 6 beta pins webonyx/graphql-php to a version with open advisories.
+      COMPOSER_NO_SECURITY_BLOCKING: 1
     steps:
       - uses: actions/checkout@v5
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ matrix.php }}
+          php-version: '8.5'
           extensions: mbstring, pdo, pdo_mysql, intl, gd, bcmath
           tools: composer:v2
           coverage: none
@@ -27,8 +26,8 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.composer/cache
-          key: ${{ runner.os }}-php${{ matrix.php }}-composer-${{ hashFiles('composer.json') }}
-          restore-keys: ${{ runner.os }}-php${{ matrix.php }}-composer-
+          key: ${{ runner.os }}-php8.5-composer-${{ hashFiles('composer.json') }}
+          restore-keys: ${{ runner.os }}-php8.5-composer-
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress
@@ -36,26 +35,59 @@ jobs:
       - name: ECS
         run: vendor/bin/ecs check
 
-      - name: PHPStan
-        run: vendor/bin/phpstan analyse --memory-limit=1G
-
       - name: PHPUnit (unit)
         run: vendor/bin/phpunit
 
       - name: JS tests
         run: composer test:js
 
+  # PHPStan (through craftcms/phpstan) and the Codeception module boot a
+  # Craft 5 app, so these jobs analyse and test the code against Craft 5.
+  # The Craft 6 code paths are covered by the quality job's unit suite.
+  analysis:
+    name: PHPStan and unit tests (Craft 5 vendor, PHP 8.4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo, pdo_mysql, intl, gd, bcmath
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v5
+        with:
+          path: ~/.composer/cache
+          key: ${{ runner.os }}-php8.4-composer-${{ hashFiles('composer.json') }}
+          restore-keys: ${{ runner.os }}-php8.4-composer-
+
+      - name: Install a Craft 5 vendor
+        run: |
+          composer remove craftcms/yii2-adapter --no-update
+          composer require "craftcms/cms:^5.12" "php:^8.2" --no-update
+          composer config platform.php 8.4
+          composer update --prefer-dist --no-progress
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=1G
+
+      - name: PHPUnit (unit)
+        run: vendor/bin/phpunit
+
   integration:
     name: Integration suite
     runs-on: ubuntu-latest
-    needs: quality
+    needs: [quality, analysis]
     strategy:
       fail-fast: false
       matrix:
         db: [mysql, postgres]
     services:
       mysql:
-        image: mysql:8.0
+        image: public.ecr.aws/docker/library/mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: craft_test
@@ -67,7 +99,7 @@ jobs:
           --health-timeout=5s
           --health-retries=10
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: craft_test
@@ -83,7 +115,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.4'
           extensions: mbstring, pdo, pdo_mysql, pdo_pgsql, intl, gd, bcmath
           tools: composer:v2
           coverage: none
@@ -92,11 +124,15 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.composer/cache
-          key: ${{ runner.os }}-php8.2-composer-${{ hashFiles('composer.json') }}
-          restore-keys: ${{ runner.os }}-php8.2-composer-
+          key: ${{ runner.os }}-php8.4-composer-${{ hashFiles('composer.json') }}
+          restore-keys: ${{ runner.os }}-php8.4-composer-
 
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-progress
+      - name: Install a Craft 5 vendor
+        run: |
+          composer remove craftcms/yii2-adapter --no-update
+          composer require "craftcms/cms:^5.12" "php:^8.2" --no-update
+          composer config platform.php 8.4
+          composer update --prefer-dist --no-progress
 
       - name: Configure DB env (MySQL)
         if: matrix.db == 'mysql'

@@ -242,14 +242,45 @@ class SeoField extends Field implements PreviewableFieldInterface
         return [
             [
                 function(ElementInterface $element): void {
-                    $value = $element->getFieldValue($this->handle);
-                    if ($value instanceof SeoData && !$value->validate()) {
-                        foreach ($value->getFirstErrors() as $error) {
-                            $element->addError($this->handle, $error);
-                        }
+                    foreach ($this->_valueErrors($element) as $error) {
+                        $element->addError($this->handle, $error);
                     }
                 },
             ],
+        ];
+    }
+
+    /**
+     * The same checks as getElementValidationRules(), as a Laravel rule for
+     * Craft 6. Craft 5 never calls this method.
+     *
+     * Craft 6 validates custom fields with the rules this method returns. The
+     * Yii adapter's default implementation bridges getElementValidationRules()
+     * only for elements that extend `craft\base\Model`, and Craft 6 elements
+     * do not, so the canonical check silently never ran there. Overriding the
+     * method also means a later fix to that bridge cannot run the check twice.
+     * Like the Craft 5 rule, it runs only in the default and live scenarios,
+     * so draft autosaves still accept work in progress.
+     *
+     * @return array<int, \Closure>
+     */
+    public function getElementRules(ElementInterface $element): array
+    {
+        return [
+            function(string $attribute, mixed $value, \Closure $fail) use ($element): void {
+                $scenario = $element->ruleset->getScenario();
+
+                if (!in_array($scenario, [
+                    \CraftCms\Cms\Element\Validation\ElementRules::SCENARIO_DEFAULT,
+                    \CraftCms\Cms\Element\Validation\ElementRules::SCENARIO_LIVE,
+                ], true)) {
+                    return;
+                }
+
+                foreach ($this->_valueErrors($element) as $error) {
+                    $fail($error);
+                }
+            },
         ];
     }
 
@@ -431,6 +462,23 @@ class SeoField extends Field implements PreviewableFieldInterface
 
     // Private Methods
     // =========================================================================
+
+    /**
+     * The validation errors of this field's value on the element, first
+     * error per attribute. Shared by the Craft 5 and the Craft 6 rule.
+     *
+     * @return string[]
+     */
+    private function _valueErrors(ElementInterface $element): array
+    {
+        $value = $element->getFieldValue($this->handle);
+
+        if (!$value instanceof SeoData || $value->validate()) {
+            return [];
+        }
+
+        return array_values($value->getFirstErrors());
+    }
 
     /**
      * Builds the data the SERP/social preview needs, all resolved server-side

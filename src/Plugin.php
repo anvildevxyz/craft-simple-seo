@@ -17,6 +17,7 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\Model;
 use craft\base\Plugin as BasePlugin;
+use craft\elements\Asset;
 use craft\elements\Entry;
 use craft\events\DefineGqlTypeFieldsEvent;
 use craft\events\ElementEvent;
@@ -35,6 +36,11 @@ use craft\services\UserPermissions;
 use craft\web\Request as WebRequest;
 use craft\web\twig\variables\CraftVariable;
 use craft\web\UrlManager;
+use CraftCms\Cms\Asset\Policies\AssetPolicy;
+use CraftCms\Cms\Mcp\CapabilityRegistry;
+use CraftCms\Cms\Mcp\Events\CollectingAdminInstructions as NativeCollectingAdminInstructions;
+use Illuminate\Support\Facades\Event as LaravelEvent;
+use Illuminate\Support\Facades\Gate;
 use yii\base\Event;
 
 /**
@@ -117,6 +123,7 @@ class Plugin extends BasePlugin
         $this->_registerGqlTypeFields();
         $this->_registerPermissions();
         $this->_registerMcpTools();
+        $this->_registerLegacyAssetPolicy();
     }
 
     /**
@@ -248,6 +255,31 @@ class Plugin extends BasePlugin
     // =========================================================================
 
     /**
+     * Maps the legacy `craft\elements\Asset` class to Craft 6's AssetPolicy.
+     *
+     * On Craft 6, `craft\elements\Asset::find()` returns the yii2-adapter's
+     * legacy subclass of `CraftCms\Cms\Asset\Elements\Asset`. The adapter
+     * registers no policy for that subclass, so Laravel's Gate falls back to
+     * the first registered parent policy, the generic ElementPolicy. That
+     * policy has no `replaceFile` ability, and the asset chip's action menu
+     * asks for it: the entry editor and the General settings screen both
+     * fail with a 500 as soon as a social image is selected. The guards keep
+     * Craft 5 unchanged and step aside once the adapter maps the class itself.
+     */
+    private function _registerLegacyAssetPolicy(): void
+    {
+        if (!class_exists(AssetPolicy::class)) {
+            return;
+        }
+
+        if (isset(Gate::policies()[Asset::class])) {
+            return;
+        }
+
+        Gate::policy(Asset::class, AssetPolicy::class);
+    }
+
+    /**
      * Exposes the plugin's MCP tools to Craft 5.12's built-in server and, when
      * it is installed, to stimmt/craft-mcp. Both are soft dependencies.
      */
@@ -264,6 +296,27 @@ class Plugin extends BasePlugin
      */
     private function _registerCraftMcpTools(): void
     {
+        // Craft 6 replaced the whole registration mechanism, not just the
+        // namespace: craft\services\Mcp doesn't exist at all (class_exists()
+        // on it is false, not a fatal — it just means this guard needs
+        // checking first), and a plugin registers its tool types by calling
+        // register(...$types) on a container-resolved singleton instead of
+        // listening for an event. The admin-instructions hook kept the same
+        // shape but also switched mechanism: it's a real Laravel event now,
+        // dispatched through the global event() helper, not a Yii one.
+        if (class_exists(CapabilityRegistry::class)) {
+            app(CapabilityRegistry::class)->register(\anvildev\simpleseo\mcp\SeoTools::class);
+
+            LaravelEvent::listen(
+                NativeCollectingAdminInstructions::class,
+                static function(NativeCollectingAdminInstructions $event): void {
+                    $event->instructions[] = 'Use the simple_seo_* tools to diagnose search visibility, audit meta, explain the sitemap, resolve one entry\'s meta, and edit that entry\'s title, description, or noindex. There are no tools for site-wide settings or robots.txt.';
+                },
+            );
+
+            return;
+        }
+
         if (!class_exists(\craft\services\Mcp::class)) {
             return;
         }

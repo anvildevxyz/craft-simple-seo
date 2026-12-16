@@ -2,12 +2,12 @@
 
 namespace anvildev\simpleseo\controllers;
 
+use anvildev\simpleseo\helpers\HttpError;
 use anvildev\simpleseo\Permissions;
 use anvildev\simpleseo\Plugin;
 use anvildev\simpleseo\services\SitemapService;
 use Craft;
 use craft\web\Controller;
-use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
@@ -45,7 +45,7 @@ class SitemapController extends Controller
         // The route is not registered when the sitemap is switched off, but
         // the /actions/ path bypasses URL rules entirely.
         if (!$sitemap->isEnabledForSite($site)) {
-            throw new NotFoundHttpException();
+            throw HttpError::notFound();
         }
 
         // Anyone who can reach the plugin's CP section can diagnose its sitemap.
@@ -65,7 +65,7 @@ class SitemapController extends Controller
      * One section's sitemap page. Out-of-range pages serve an empty urlset
      * with a reason comment rather than 404ing — never silently empty.
      *
-     * @throws NotFoundHttpException for unknown or excluded sections, or
+     * @throws \Throwable a 404 (see HttpError::notFound()) for unknown or excluded sections, or
      * when the sitemap is switched off for this site
      */
     public function actionSection(string $sectionHandle, int $page = 1): Response
@@ -74,13 +74,13 @@ class SitemapController extends Controller
         $sitemap = Plugin::getInstance()->getSitemap();
 
         if (!$sitemap->isEnabledForSite($site)) {
-            throw new NotFoundHttpException();
+            throw HttpError::notFound();
         }
 
         $xml = $sitemap->getSectionXml($site, $sectionHandle, $page);
 
         if ($xml === null) {
-            throw new NotFoundHttpException();
+            throw HttpError::notFound();
         }
 
         return $this->_raw($xml, 'application/xml');

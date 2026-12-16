@@ -256,6 +256,30 @@ class SettingsController extends Controller
     }
 
     /**
+     * Turns on the native site switcher on Craft 6, and returns the template
+     * variables that go with it.
+     *
+     * Craft 6 renders its own site crumb (`SiteSwitcher::crumb()`) and drops
+     * the `menu` of a legacy `crumbs` entry, so the layout's `site-crumb`
+     * showed the site name with no way to switch. A screen opts in to the
+     * native switcher with `scopeToSite()`; its links are `?site=<handle>` on
+     * the current path, which `_requestedSite()` already reads. The layout
+     * then skips its own crumb. On Craft 5 this is a no-op.
+     *
+     * @return array<string, mixed>
+     */
+    private function _siteSwitcherVariables(): array
+    {
+        if (!class_exists(\CraftCms\Cms\Cp\SiteSwitcher::class)) {
+            return [];
+        }
+
+        app(\CraftCms\Cms\Cp\SiteSwitcher::class)->scopeToSite();
+
+        return ['showSiteCrumb' => false];
+    }
+
+    /**
      * Resolves the site being viewed from the `site` query param (validated
      * against editable sites, same as element indexes), falling back to the
      * primary site.
@@ -330,7 +354,7 @@ class SettingsController extends Controller
             // note explains the one that actually applies.
             'canManageSettings' => $user->checkPermission(Permissions::MANAGE_SETTINGS),
             'canManageRobots' => $user->checkPermission(Permissions::MANAGE_ROBOTS),
-        ];
+        ] + $this->_siteSwitcherVariables();
     }
 
     /**

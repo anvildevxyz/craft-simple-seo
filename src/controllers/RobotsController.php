@@ -2,10 +2,10 @@
 
 namespace anvildev\simpleseo\controllers;
 
+use anvildev\simpleseo\helpers\HttpError;
 use anvildev\simpleseo\Plugin;
 use Craft;
 use craft\web\Controller;
-use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
@@ -37,7 +37,7 @@ class RobotsController extends Controller
     /**
      * Serves robots.txt for the current environment.
      *
-     * @throws NotFoundHttpException when robots.txt is switched off for this site
+     * @throws \Throwable a 404 (see HttpError::notFound()) when robots.txt is switched off for this site
      */
     public function actionIndex(): Response
     {
@@ -47,7 +47,7 @@ class RobotsController extends Controller
         // The route is not registered when robots.txt is switched off, but the
         // /actions/ path bypasses URL rules entirely.
         if (!$robots->isEnabledForSite($site)) {
-            throw new NotFoundHttpException();
+            throw HttpError::notFound();
         }
 
         $this->response->getHeaders()->set('Content-Type', 'text/plain; charset=UTF-8');
