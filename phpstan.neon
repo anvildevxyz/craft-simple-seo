@@ -30,6 +30,11 @@ parameters:
             paths:
                 - src/Plugin.php
                 - src/controllers/SettingsController.php
+        # Craft 6 validation scenario, read only inside getElementRules(),
+        # which Craft 5 never calls.
+        -
+            message: '#^Access to an undefined property craft\\base\\ElementInterface::\$ruleset\.$#'
+            path: src/fields/SeoField.php
         -
             message: '#Illuminate\\Container\\Container#'
             path: tests/unit/_bootstrap.php
