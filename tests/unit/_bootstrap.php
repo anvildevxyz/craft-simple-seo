@@ -37,8 +37,10 @@ if (class_exists(\CraftCms\Yii2Adapter\ClassAliases::class)) {
 // set") instead of returning the source string. Stand in a container
 // binding a translate() that does the same placeholder interpolation Craft
 // 5's fallback did, restoring the behavior this suite was built to rely on.
-// No-op on Craft 5, where Illuminate\Support\Facades\Facade isn't installed.
-if (class_exists(\Illuminate\Support\Facades\Facade::class)) {
+// Guarded on the Craft 6 I18N class itself, not on Facade: Craft 5.12 ships
+// illuminate/support (so Facade exists) but not illuminate/container, and a
+// Facade guard fataled the whole suite on Craft 5 before any test ran.
+if (class_exists(\CraftCms\Cms\Translation\I18N::class)) {
     $container = new \Illuminate\Container\Container();
     $container->instance(\CraftCms\Cms\Translation\I18N::class, new class {
         public function translate(\Stringable|string|null $message, array $parameters = [], ?string $category = null, ?string $locale = null): string
