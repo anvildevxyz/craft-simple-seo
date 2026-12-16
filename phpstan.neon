@@ -27,7 +27,9 @@ parameters:
         - '#CraftCms\\Cms\\#'
         -
             message: '#^Function app not found\.$#'
-            path: src/Plugin.php
+            paths:
+                - src/Plugin.php
+                - src/controllers/SettingsController.php
         -
             message: '#Illuminate\\Container\\Container#'
             path: tests/unit/_bootstrap.php
